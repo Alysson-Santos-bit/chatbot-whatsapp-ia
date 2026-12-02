@@ -1,0 +1,30 @@
+{
+  "name": "chatbot-whatsapp-ia",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Chatbot de WhatsApp com IA, leve e barato (estudo e portfólio)",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=.env src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node --env-file-if-exists=.env dist/src/index.js",
+    "test": "node --import tsx --test \"tests/*.test.ts\"",
+    "simular": "tsx --env-file-if-exists=.env scripts/simular-webhook.ts",
+    "relatorio": "tsx --env-file-if-exists=.env scripts/relatorio-uso.ts"
+  },
+  "dependencies": {
+    "fastify": "^5.12.8",
+    "openai": "^7.68.0",
+    "pino": "^10.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

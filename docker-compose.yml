@@ -1,0 +1,114 @@
+# Total máximo: cerca de 1,2 GB de RAM.
+#
+# mem_limit: se um serviço passar do limite, só ele cai (e volta), não a VPS.
+# restart: unless-stopped = volta após erro ou reinício da VPS,
+#          mas fica parado se você mesmo o parar.
+
+name: chatbot-whatsapp
+
+# Logs com rotação, para não encher o disco.
+x-logs: &logs
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  # Banco usado SOMENTE pela Evolution (a v2 exige Postgres ou MySQL).
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    mem_limit: 256m
+    stop_grace_period: 180s # em disco lento, desligar com segurança demora
+    # Ajustes para gastar pouca memória.
+    command: ["postgres", "-c", "shared_buffers=48MB", "-c", "max_connections=30", "-c", "work_mem=2MB", "-c", "maintenance_work_mem=32MB"]
+    environment:
+      POSTGRES_USER: evolution
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina no .env}
+      POSTGRES_DB: evolution
+    volumes:
+      - postgres_dados:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U evolution -d evolution"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 600s # em disco lento, criar o banco demora na primeira vez
+    logging: *logs
+
+  # API que conversa com o WhatsApp. Versão fixa, para não mudar sem aviso.
+  evolution:
+    image: evoapicloud/evolution-api:v2.3.8
+    restart: unless-stopped
+    mem_limit: 768m # parte mais pesada; em VPS de 4 GB pode subir para 1g
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # Só abre na própria máquina. Na VPS, acesse por túnel SSH (veja o README).
+    ports:
+      - "127.0.0.1:8080:8080"
+    # Permite chamar um bot rodando fora do Docker (desenvolvimento).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      SERVER_URL: http://localhost:8080
+      AUTHENTICATION_API_KEY: ${EVOLUTION_API_KEY:?defina no .env}
+      AUTHENTICATION_EXPOSE_IN_FETCH_INSTANCES: "false"
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: postgresql://evolution:${POSTGRES_PASSWORD}@postgres:5432/evolution?schema=public
+      DATABASE_SAVE_DATA_INSTANCE: "true"
+      DATABASE_SAVE_DATA_NEW_MESSAGE: "true"
+      # Dados que o bot não usa: desligados para poupar espaço.
+      DATABASE_SAVE_MESSAGE_UPDATE: "false"
+      DATABASE_SAVE_DATA_CONTACTS: "false"
+      DATABASE_SAVE_DATA_CHATS: "false"
+      DATABASE_SAVE_DATA_LABELS: "false"
+      DATABASE_SAVE_DATA_HISTORIC: "false"
+      # Cache na memória, sem precisar de Redis.
+      CACHE_REDIS_ENABLED: "false"
+      CACHE_LOCAL_ENABLED: "true"
+      LOG_LEVEL: ERROR,WARN,INFO
+      TELEMETRY_ENABLED: "false"
+    volumes:
+      - evolution_instancias:/evolution/instances
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 600s
+    logging: *logs
+
+  # Nosso back-end.
+  chatbot:
+    build: .
+    restart: unless-stopped
+    mem_limit: 192m
+    init: true
+    stop_grace_period: 30s # tempo para terminar a resposta atual
+    env_file: .env
+    environment:
+      # Valores do Docker, que vencem os do .env.
+      EVOLUTION_API_URL: http://evolution:8080
+      SQLITE_PATH: /app/data/chatbot.db
+      SYSTEM_PROMPT_PATH: /app/prompts/system-prompt.txt
+      PORT: "3000"
+    # A Evolution usa http://chatbot:3000 pela rede interna.
+    # Esta porta só serve para testes na própria máquina.
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - chatbot_dados:/app/data
+      - ./prompts:/app/prompts:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging: *logs
+
+volumes:
+  postgres_dados: # inclui a sessão do WhatsApp
+  evolution_instancias:
+  chatbot_dados: # arquivo SQLite

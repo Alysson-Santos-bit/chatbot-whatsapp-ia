@@ -210,8 +210,15 @@ test('monta o pedido certo para a Evolution', async (ctx) => {
   assert.deepEqual(JSON.parse(String(op.body)), { number: '5511999999999', text: 'oi', delay: 500 });
 });
 
+test('usa o gpt-6-luna sem raciocínio por padrão, e permite desligar o campo', () => {
+  const padrao = carregarEnv({ DRY_RUN: 'true', WEBHOOK_SECRET: SEGREDO });
+  assert.deepEqual([padrao.OPENAI_MODEL, padrao.OPENAI_REASONING_EFFORT], ['gpt-6-luna', 'none']);
+  assert.equal(carregarEnv({ DRY_RUN: 'true', WEBHOOK_SECRET: SEGREDO, OPENAI_REASONING_EFFORT: '' }).OPENAI_REASONING_EFFORT, '');
+  assert.throws(() => carregarEnv({ DRY_RUN: 'true', WEBHOOK_SECRET: SEGREDO, OPENAI_REASONING_EFFORT: 'muito' }));
+});
+
 test('calcula o custo e recusa segredos de exemplo no uso real', () => {
-  assert.equal(calcularCustoUsd(1e6, 1e6, { PRICE_INPUT_PER_1M: 0.15, PRICE_OUTPUT_PER_1M: 0.6 }), 0.75);
+  assert.equal(calcularCustoUsd(1e6, 1e6, { PRICE_INPUT_PER_1M: 0.1, PRICE_OUTPUT_PER_1M: 0.5 }), 0.6);
   assert.throws(
     () => carregarEnv({ DRY_RUN: 'false', WEBHOOK_SECRET: 'troque-por-um-segredo-longo' }),
     /OPENAI_API_KEY/,

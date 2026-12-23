@@ -32,6 +32,8 @@ export class OpenAIService implements GeradorIA {
       model: this.env.OPENAI_MODEL,
       // Nome atual do antigo "max_tokens".
       max_completion_tokens: this.env.MAX_OUTPUT_TOKENS,
+      // "none" = sem raciocínio: mais rápido e sem tokens extras na conta.
+      ...(this.env.OPENAI_REASONING_EFFORT ? { reasoning_effort: this.env.OPENAI_REASONING_EFFORT } : {}),
       messages: [
         { role: 'system', content: this.promptSistema },
         ...historico.map((m) => ({ role: m.papel, content: m.texto })),

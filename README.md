@@ -26,7 +26,7 @@ WhatsApp → Evolution API → webhook → bot → OpenAI
 | Servidor | Fastify | Leve |
 | Banco do bot | SQLite (`node:sqlite`) | Já vem no Node |
 | WhatsApp | Evolution API v2.3.8 | Gratuita |
-| IA | `gpt-4o-mini` | Barata |
+| IA | `gpt-6-luna`, sem raciocínio | Barata e rápida; substitui o `gpt-4o-mini`, que será desligado em 14/01/2027 |
 
 **Por que existe um Postgres?** A Evolution v2 exige Postgres ou MySQL. Ele serve só para ela. O bot usa apenas SQLite.
 
@@ -228,9 +228,11 @@ Estimativa para 20 conversas por mês, com 10 respostas cada (200 respostas):
 
 | Item | Conta | Total |
 |---|---|---|
-| Entrada | 200 × 1.000 tokens × US$ 0,15 por milhão | US$ 0,03 |
-| Saída | 200 × 300 tokens × US$ 0,60 por milhão | US$ 0,036 |
-| **IA** | | **cerca de US$ 0,07 por mês** |
+| Entrada | 200 × 1.000 tokens × US$ 0,10 por milhão | US$ 0,02 |
+| Saída | 200 × 300 tokens × US$ 0,50 por milhão | US$ 0,03 |
+| **IA** | | **cerca de US$ 0,05 por mês** |
+
+Preços do `gpt-6-luna` conferidos em dezembro de 2026. Com `OPENAI_REASONING_EFFORT=none`, o modelo não gasta tokens extras de raciocínio. Outros níveis deixam as respostas mais caras e lentas.
 
 Quase todo o orçamento de R$ 38,40 vai para a VPS. O valor final depende do plano, dos impostos e do dólar.
 

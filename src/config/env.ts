@@ -10,10 +10,14 @@ const schema = z
     LOG_LEVEL: z.enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal', 'silent']).default('info'),
     WEBHOOK_SECRET: z.string().min(16),
     OPENAI_API_KEY: z.string().default(''),
-    OPENAI_MODEL: z.string().min(1).default('gpt-4o-mini'),
+    OPENAI_MODEL: z.string().min(1).default('gpt-6-luna'),
+    // Vazio = não envia o campo (necessário em modelos antigos, como o gpt-4o-mini).
+    OPENAI_REASONING_EFFORT: z
+      .enum(['', 'none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'])
+      .default('none'),
     MAX_OUTPUT_TOKENS: inteiro(300, 16, 2000),
-    PRICE_INPUT_PER_1M: z.coerce.number().nonnegative().default(0.15),
-    PRICE_OUTPUT_PER_1M: z.coerce.number().nonnegative().default(0.6),
+    PRICE_INPUT_PER_1M: z.coerce.number().nonnegative().default(0.1),
+    PRICE_OUTPUT_PER_1M: z.coerce.number().nonnegative().default(0.5),
     SYSTEM_PROMPT_PATH: z.string().min(1).default('./prompts/system-prompt.txt'),
     EVOLUTION_API_URL: z.url().default('http://localhost:8080'),
     EVOLUTION_API_KEY: z.string().default(''),

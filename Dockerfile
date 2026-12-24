@@ -16,6 +16,7 @@ COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY prompts ./prompts
+COPY config ./config
 # O volume herda o dono desta pasta, então o usuário "node" consegue gravar.
 RUN mkdir -p data && chown node:node data
 USER node

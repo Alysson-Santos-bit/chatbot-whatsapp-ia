@@ -18,6 +18,14 @@ const schema = z
     MAX_OUTPUT_TOKENS: inteiro(300, 16, 2000),
     PRICE_INPUT_PER_1M: z.coerce.number().nonnegative().default(0.1),
     PRICE_OUTPUT_PER_1M: z.coerce.number().nonnegative().default(0.5),
+    PRICE_CACHED_INPUT_PER_1M: z.coerce.number().nonnegative().default(0.01),
+    PRICE_CACHE_WRITE_PER_1M: z.coerce.number().nonnegative().default(0.125),
+    // Só para modelos que aceitam marcação de cache, como o gpt-6-luna.
+    OPENAI_PROMPT_CACHE: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
+    // Vazio = não usa.
+    PRICING_PATH: z.string().default(''),
+    FEW_SHOT_PATH: z.string().default(''),
+    HANDOFF_NOTIFY_NUMBER: z.string().regex(/^(\d{12,13})?$/, 'use 55 + DDD + número, só dígitos').default(''),
     SYSTEM_PROMPT_PATH: z.string().min(1).default('./prompts/system-prompt.txt'),
     EVOLUTION_API_URL: z.url().default('http://localhost:8080'),
     EVOLUTION_API_KEY: z.string().default(''),

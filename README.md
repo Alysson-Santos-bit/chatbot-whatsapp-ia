@@ -4,6 +4,8 @@ Bot que responde mensagens de WhatsApp usando a OpenAI. Projeto de estudo e port
 
 O exemplo é a Lia, atendente de uma clínica fictícia. Para mudar, edite `prompts/system-prompt.txt` e reinicie o bot.
 
+Também há um agente de vendas pronto, que atende em nome de Alysson: veja [prompts/README.md](prompts/README.md).
+
 > **Atenção:** a Evolution API não é oficial. O WhatsApp pode bloquear o número. Use um número de teste.
 
 ## Como funciona

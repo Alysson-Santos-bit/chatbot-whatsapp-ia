@@ -1,21 +1,23 @@
-import { readFileSync } from 'node:fs';
 import { criarApp } from './app.js';
 import { carregarEnv } from './config/env.js';
 import { abrirBanco } from './db/conexao.js';
 import { criarLogger, resumoErro } from './lib/logger.js';
+import { montarPrompt } from './services/agente.js';
 import { EvolutionFalsa, EvolutionService } from './services/evolution.js';
 import { OpenAIFalsa, OpenAIService } from './services/openai.js';
 
 async function iniciar(): Promise<void> {
   const env = carregarEnv();
   const log = criarLogger(env.LOG_LEVEL);
-  const prompt = readFileSync(env.SYSTEM_PROMPT_PATH, 'utf8').trim();
+  const prompt = montarPrompt(env);
+  if (prompt.precosSemRevisao) log.warn({ arquivo: env.PRICING_PATH }, 'preços ainda não revisados por Alysson');
+  if (env.PRICING_PATH && !env.HANDOFF_NOTIFY_NUMBER) log.warn('HANDOFF_NOTIFY_NUMBER vazio: ninguém será avisado');
   const db = abrirBanco(env.SQLITE_PATH);
   const { app, atendimento } = criarApp({
     env,
     log,
     db,
-    ia: env.DRY_RUN ? new OpenAIFalsa() : new OpenAIService(env, prompt),
+    ia: env.DRY_RUN ? new OpenAIFalsa() : new OpenAIService(env, prompt.texto),
     whatsapp: env.DRY_RUN ? new EvolutionFalsa(log) : new EvolutionService(env),
   });
 

@@ -18,6 +18,7 @@ function montar(extra: Record<string, string> = {}) {
     enviados: [] as { jid: string; texto: string }[],
     historicos: [] as MensagemHistorico[][],
     iaFalha: false,
+    iaTexto: '',
     envioFalha: false,
   };
   const env = carregarEnv({ DRY_RUN: 'true', WEBHOOK_SECRET: SEGREDO, ...extra });
@@ -31,7 +32,7 @@ function montar(extra: Record<string, string> = {}) {
         t.historicos.push(h);
         if (t.iaFalha) throw new Error('fora do ar');
         return {
-          texto: `resposta ${t.historicos.length}`,
+          texto: t.iaTexto || `resposta ${t.historicos.length}`,
           uso: { modelo: 'teste', promptTokens: 100, completionTokens: 50, totalTokens: 150, custoUsd: 0.1 },
         };
       },
@@ -217,10 +218,37 @@ test('usa o gpt-6-luna sem raciocínio por padrão, e permite desligar o campo',
   assert.throws(() => carregarEnv({ DRY_RUN: 'true', WEBHOOK_SECRET: SEGREDO, OPENAI_REASONING_EFFORT: 'muito' }));
 });
 
+const precos = {
+  PRICE_INPUT_PER_1M: 0.1, PRICE_OUTPUT_PER_1M: 0.5, PRICE_CACHED_INPUT_PER_1M: 0.01, PRICE_CACHE_WRITE_PER_1M: 0.125,
+};
+
 test('calcula o custo e recusa segredos de exemplo no uso real', () => {
-  assert.equal(calcularCustoUsd(1e6, 1e6, { PRICE_INPUT_PER_1M: 0.1, PRICE_OUTPUT_PER_1M: 0.5 }), 0.6);
+  assert.equal(calcularCustoUsd(1e6, 1e6, precos), 0.6);
+  // 1 milhão de entrada, sendo metade lida do cache.
+  assert.equal(calcularCustoUsd(1e6, 0, precos, { lidos: 5e5, gravados: 0 }), 0.055);
   assert.throws(
     () => carregarEnv({ DRY_RUN: 'false', WEBHOOK_SECRET: 'troque-por-um-segredo-longo' }),
     /OPENAI_API_KEY/,
   );
+});
+
+test('handoff: esconde a etiqueta do cliente e avisa Alysson uma vez só', async () => {
+  const b = montar({ HANDOFF_NOTIFY_NUMBER: '5511777777777' });
+  b.t.iaTexto = 'Alysson vai te responder.\n[[HANDOFF:humano]]';
+  await b.postar(b.corpo({}, { pushName: 'Marina' }));
+  await b.postar(b.corpo());
+  const [cliente, aviso, segunda] = b.t.enviados;
+  assert.equal(b.t.enviados.length, 3);
+  assert.equal(cliente?.texto, 'Alysson vai te responder.');
+  assert.equal(aviso?.jid, '5511777777777@s.whatsapp.net');
+  assert.match(aviso?.texto ?? '', /humano[\s\S]*Marina[\s\S]*wa\.me\/5511999999999[\s\S]*texto 1/);
+  assert.equal(segunda?.jid, '5511999999999@s.whatsapp.net');
+});
+
+test('handoff de reserva: se a IA falha, Alysson também é avisado', async () => {
+  const b = montar({ HANDOFF_NOTIFY_NUMBER: '5511777777777' });
+  b.t.iaFalha = true;
+  await b.postar(b.corpo());
+  assert.equal(b.t.enviados[0]?.texto, TEXTO_FALHA);
+  assert.match(b.t.enviados[1]?.texto ?? '', /falha_ia/);
 });

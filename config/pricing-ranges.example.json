@@ -1,0 +1,130 @@
+{
+  "moeda": "BRL",
+  "atualizado_em": "2026-12-24",
+  "revisado_por_alysson": false,
+  "aviso": "Estimativa inicial de referência, nunca proposta final. Os valores variam conforme escopo, integrações, manutenção/hospedagem e volume.",
+  "categorias": [
+    {
+      "id": "identidade_visual",
+      "nome": "Identidade visual e branding",
+      "origem": "Fictício",
+      "fatores": [
+        "número de peças",
+        "naming ou pesquisa de marca",
+        "redesign ou marca nova"
+      ],
+      "faixas": [
+        {
+          "id": "essencial",
+          "nome": "Identidade essencial (logo, paleta e fontes)",
+          "min": 1000,
+          "max": 1500
+        },
+        {
+          "id": "completa",
+          "nome": "Identidade completa (com manual, variações e peças digitais)",
+          "min": 2000,
+          "max": 2500
+        }
+      ]
+    },
+    {
+      "id": "prototipo_mvp",
+      "nome": "Protótipo com IA, landing page e MVP",
+      "origem": "Fictício",
+      "fatores": [
+        "número de telas",
+        "login e banco de dados",
+        "integrações"
+      ],
+      "faixas": [
+        {
+          "id": "entrada",
+          "nome": "Landing page ou protótipo navegável",
+          "min": 3000,
+          "max": 3500
+        },
+        {
+          "id": "mvp",
+          "nome": "MVP enxuto",
+          "min": 4000,
+          "max": 4500
+        }
+      ]
+    },
+    {
+      "id": "automacao_whatsapp_ia",
+      "nome": "API e automação com WhatsApp e IA",
+      "origem": "Fictício",
+      "fatores": [
+        "número de integrações",
+        "volume de mensagens",
+        "custos mensais de IA, WhatsApp e hospedagem"
+      ],
+      "faixas": [
+        {
+          "id": "simples",
+          "nome": "API pequena ou bot de atendimento simples",
+          "min": 5000,
+          "max": 5500
+        },
+        {
+          "id": "integrada",
+          "nome": "Automação com IA integrada a outros sistemas",
+          "min": 6000,
+          "max": 6500
+        }
+      ]
+    },
+    {
+      "id": "aplicacao_web_app",
+      "nome": "Aplicação web e app completo",
+      "origem": "Fictício",
+      "fatores": [
+        "número de módulos",
+        "pagamentos",
+        "publicação nas lojas de app"
+      ],
+      "faixas": [
+        {
+          "id": "web",
+          "nome": "Aplicação web com alguns módulos",
+          "min": 7000,
+          "max": 7500
+        },
+        {
+          "id": "completa",
+          "nome": "Plataforma web com app para celular",
+          "min": 8000,
+          "max": 8500
+        }
+      ]
+    },
+    {
+      "id": "erp_sob_medida",
+      "nome": "ERP sob medida",
+      "origem": "Fictício",
+      "fatores": [
+        "módulos",
+        "regras fiscais e operacionais",
+        "migração de dados",
+        "implantação e treinamento"
+      ],
+      "faixas": [
+        {
+          "id": "base",
+          "nome": "ERP inicial (2 ou 3 módulos, sem emissão fiscal)",
+          "min": 9000,
+          "max": 9500
+        },
+        {
+          "id": "completo",
+          "nome": "ERP completo (mais módulos, regras fiscais e implantação)",
+          "min": 10000,
+          "max": 10500
+        }
+      ]
+    }
+  ],
+  "aviso_do_exemplo": "Valores fictícios. Copie para config/pricing-ranges.json e coloque os seus."
+}

@@ -91,7 +91,6 @@ services:
       # Valores do Docker, que vencem os do .env.
       EVOLUTION_API_URL: http://evolution:8080
       SQLITE_PATH: /app/data/chatbot.db
-      SYSTEM_PROMPT_PATH: /app/prompts/system-prompt.txt
       PORT: "3000"
     # A Evolution usa http://chatbot:3000 pela rede interna.
     # Esta porta só serve para testes na própria máquina.
@@ -100,6 +99,7 @@ services:
     volumes:
       - chatbot_dados:/app/data
       - ./prompts:/app/prompts:ro
+      - ./config:/app/config:ro
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/health"]
       interval: 30s

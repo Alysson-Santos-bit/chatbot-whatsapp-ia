@@ -3,3 +3,6 @@ dist/
 data/
 .env
 *.log
+
+# Preços reais: ficam só neste PC. O modelo público é pricing-ranges.example.json
+config/pricing-ranges.json

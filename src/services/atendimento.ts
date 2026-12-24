@@ -3,11 +3,14 @@ import type { EntradaPendente, Repositorios } from '../db/repositorios.js';
 import { FilaPorContato } from '../lib/filaPorContato.js';
 import { mascarar, resumoErro, type Logger } from '../lib/logger.js';
 import type { MensagemRecebida } from '../webhook/parser.js';
+import { extrairHandoff } from './agente.js';
 import type { EnviadorWhatsApp } from './evolution.js';
 import type { GeradorIA, RespostaIA } from './openai.js';
 
 export const TEXTO_LIMITE = 'Você atingiu o limite de mensagens de hoje. Tente de novo amanhã. 😊';
 export const TEXTO_FALHA = 'Desculpe, tive um problema agora. Tente de novo em alguns minutos.';
+
+export const TEXTO_HANDOFF = 'Certo! Vou passar sua mensagem para o Alysson.';
 
 export interface DepsAtendimento {
   env: Env;
@@ -18,8 +21,17 @@ export interface DepsAtendimento {
   agora: () => number;
 }
 
+interface RespostaGerada {
+  id: number;
+  texto: string;
+  falhou: boolean;
+  handoff: string | null;
+}
+
 export class Atendimento {
   private readonly fila: FilaPorContato;
+  /** Avisos já feitos (conversa + motivo), para não repetir a cada mensagem. */
+  private readonly avisados = new Set<string>();
 
   constructor(private readonly d: DepsAtendimento) {
     this.fila = new FilaPorContato((e) => d.log.error({ erro: resumoErro(e) }, 'erro inesperado na fila'));
@@ -71,9 +83,11 @@ export class Atendimento {
 
     let statusFinal = e.status === 'avisar' ? 'bloqueada' : 'respondida';
     let resposta: { id: number; texto: string } | undefined = salva;
+    let handoff: string | null = null;
     if (!resposta) {
       const g = await this.gerar(e);
       if (g.falhou) statusFinal = 'falhou';
+      handoff = g.handoff;
       resposta = g;
     }
 
@@ -84,18 +98,46 @@ export class Atendimento {
       repos.mudarStatus(resposta.id, 'falhou');
       repos.mudarStatus(e.id, 'falhou');
       log.error({ para: mascarar(e.jid), erro: resumoErro(erro) }, 'falha ao enviar');
+      if (handoff) await this.avisarHandoff(e, handoff);
       return;
     }
     repos.marcarEnviada(e.id, resposta.id, statusFinal, this.d.agora());
     log.info({ para: mascarar(e.jid), status: statusFinal }, 'resposta enviada');
+    if (handoff) await this.avisarHandoff(e, handoff);
   }
 
-  private async gerar(e: EntradaPendente): Promise<{ id: number; texto: string; falhou: boolean }> {
+  /** Avisa Alysson no WhatsApp. Se falhar, o cliente já foi respondido e o log guarda o motivo. */
+  private async avisarHandoff(e: EntradaPendente, motivo: string): Promise<void> {
+    const { env, repos, log, whatsapp } = this.d;
+    const chave = `${e.conversaId}:${motivo}`;
+    if (this.avisados.has(chave)) return;
+    log.warn({ de: mascarar(e.jid), motivo }, 'handoff: cliente precisa de Alysson');
+    if (!env.HANDOFF_NOTIFY_NUMBER) return;
+
+    const contato = e.jid.endsWith('@s.whatsapp.net') ? `https://wa.me/${e.jid.split('@')[0]}` : 'número oculto';
+    const conversa = repos
+      .historico(e, env.MAX_HISTORY_MESSAGES)
+      .filter((m) => m.papel === 'user')
+      .map((m) => `- ${m.texto.slice(0, 300)}`)
+      .join('\n');
+    const nome = repos.nomeDoContato(e.jid) ?? 'sem nome';
+    try {
+      await whatsapp.enviarTexto(
+        `${env.HANDOFF_NOTIFY_NUMBER}@s.whatsapp.net`,
+        `🔔 Atendimento para você (${motivo})\n${nome} — ${contato}\n\nO que o cliente disse:\n${conversa}`,
+      );
+      this.avisados.add(chave);
+    } catch (erro) {
+      log.error({ motivo, erro: resumoErro(erro) }, 'falha ao avisar Alysson');
+    }
+  }
+
+  private async gerar(e: EntradaPendente): Promise<RespostaGerada> {
     const { repos, ia, env, log } = this.d;
     // Acima do limite: aviso fixo, sem gastar com IA.
     if (e.status === 'avisar') {
       const id = repos.salvarResposta(e.id, TEXTO_LIMITE, this.d.agora());
-      return { id, texto: TEXTO_LIMITE, falhou: false };
+      return { id, texto: TEXTO_LIMITE, falhou: false, handoff: null };
     }
     let r: RespostaIA;
     try {
@@ -103,11 +145,13 @@ export class Atendimento {
     } catch (erro) {
       log.error({ erro: resumoErro(erro) }, 'falha na IA');
       const id = repos.salvarResposta(e.id, TEXTO_FALHA, this.d.agora());
-      return { id, texto: TEXTO_FALHA, falhou: true };
+      return { id, texto: TEXTO_FALHA, falhou: true, handoff: 'falha_ia' };
     }
-    const texto = r.texto || TEXTO_FALHA;
+    const { texto: limpo, motivo } = extrairHandoff(r.texto);
+    const texto = limpo || (motivo ? TEXTO_HANDOFF : TEXTO_FALHA);
+    const falhou = !limpo && !motivo;
     const id = repos.salvarRespostaComUso(e.id, texto, r.uso, this.d.agora());
-    log.info({ tokens: r.uso.totalTokens, custoUsd: r.uso.custoUsd }, 'uso da IA');
-    return { id, texto, falhou: !r.texto };
+    log.info({ tokens: r.uso.totalTokens, cache: r.uso.cache, custoUsd: r.uso.custoUsd }, 'uso da IA');
+    return { id, texto, falhou, handoff: falhou ? 'falha_ia' : motivo };
   }
 }

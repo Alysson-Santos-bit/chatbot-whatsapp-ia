@@ -25,6 +25,8 @@ export interface UsoTokens {
   completionTokens: number;
   totalTokens: number;
   custoUsd: number;
+  /** Só para o log; não vai para o banco. */
+  cache?: { lidos: number; gravados: number };
 }
 
 export interface NovaEntrada {
@@ -122,6 +124,11 @@ export class Repositorios {
         .run(entradaId, uso.modelo, uso.promptTokens, uso.completionTokens, uso.totalTokens, uso.custoUsd, agora);
       return this.salvarResposta(entradaId, texto, agora);
     });
+  }
+
+  nomeDoContato(jid: string): string | null {
+    const linha = this.db.prepare('SELECT nome FROM contatos WHERE jid = ?').get(jid);
+    return typeof linha?.['nome'] === 'string' ? linha['nome'] : null;
   }
 
   mudarStatus(id: number, status: string): void {
